@@ -90,7 +90,7 @@ const getProductName = (productId: number) => {
   />
 
   <button onClick={addInventory}>
-    Add Inventory
+    Restock
   </button>
 </div>
 

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database.database import get_db
@@ -27,12 +27,28 @@ def add_inventory(
     quantity: int,
     db: Session = Depends(get_db)
 ):
-    item = Inventory(
-        product_id=product_id,
-        quantity=quantity
+    if quantity <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Quantity must be positive"
+        )
+
+    item = (
+        db.query(Inventory)
+        .filter(Inventory.product_id == product_id)
+        .first()
     )
 
-    db.add(item)
+    if item:
+        item.quantity += quantity
+    else:
+        item = Inventory(
+            product_id=product_id,
+            quantity=quantity
+        )
+
+        db.add(item)
+
     db.commit()
     db.refresh(item)
 

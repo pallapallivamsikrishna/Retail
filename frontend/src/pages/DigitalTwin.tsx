@@ -25,6 +25,24 @@ interface SimulationResult {
   assumption: string;
 }
 
+interface Recommendation {
+  product_id: number;
+  product: string;
+  risk_level: string;
+  priority: string;
+  recommendation: string;
+  reason: string;
+  suggested_action: string;
+}
+
+interface RecommendationsResult {
+  days: number;
+  scenario?: string;
+  method?: string;
+  recommendations: Recommendation[];
+  summary: { high_risk: number; medium_risk: number; low_risk: number; no_data: number };
+}
+
 function DigitalTwin() {
   const [state, setState] = useState<TwinProduct[]>([]);
   const [increasePercent, setIncreasePercent] = useState("30");
@@ -38,6 +56,10 @@ function DigitalTwin() {
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [recommendationsResult, setRecommendationsResult] = useState<RecommendationsResult | null>(null);
+  const [scenarioRecs, setScenarioRecs] = useState<Recommendation[]>([]);
+  const [recDays, setRecDays] = useState("7");
+  const [recLoading, setRecLoading] = useState(false);
 
   useEffect(() => {
     api.get("/digital-twin/state")
@@ -58,10 +80,38 @@ function DigitalTwin() {
         price_change_percent: Number(priceChangePercent),
       });
       setResult(response.data);
+      try {
+        const recResponse = await api.post("/digital-twin/recommendations/scenario", {
+          scenario,
+          increase_percent: Number(increasePercent),
+          days: Number(days),
+          delay_days: Number(delayDays),
+          discount_percent: Number(discountPercent),
+          price_change_percent: Number(priceChangePercent),
+        });
+        setScenarioRecs(recResponse.data.recommendations ?? []);
+      } catch {
+        setScenarioRecs([]);
+      }
     } catch {
       setError("Simulation failed. Check that the backend is running.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadRecommendations = async () => {
+    setRecLoading(true);
+    setError("");
+    try {
+      const response = await api.get("/digital-twin/recommendations", {
+        params: { days: Number(recDays) },
+      });
+      setRecommendationsResult(response.data);
+    } catch {
+      setError("Recommendations could not be loaded.");
+    } finally {
+      setRecLoading(false);
     }
   };
 
@@ -156,6 +206,56 @@ function DigitalTwin() {
         {answer && <p>{answer}</p>}
       </section>
 
+      <section className="card" style={{ marginTop: "24px" }}>
+        <h2>Actionable recommendations</h2>
+        <div style={styles.form}>
+          <label>
+            Planning days
+            <input
+              type="number"
+              min="1"
+              value={recDays}
+              onChange={(event) => setRecDays(event.target.value)}
+            />
+          </label>
+          <button onClick={loadRecommendations} disabled={recLoading}>
+            {recLoading ? "Loading..." : "Load recommendations"}
+          </button>
+        </div>
+
+        {recommendationsResult && (
+          <div>
+            <h3>Current state (recommendations)</h3>
+            <div style={styles.grid}>
+              <div className="card">
+                <strong>High risk</strong>
+                <div style={styles.metric}>{recommendationsResult.summary.high_risk}</div>
+              </div>
+              <div className="card">
+                <strong>Medium risk</strong>
+                <div style={styles.metric}>{recommendationsResult.summary.medium_risk}</div>
+              </div>
+              <div className="card">
+                <strong>Low risk</strong>
+                <div style={styles.metric}>{recommendationsResult.summary.low_risk}</div>
+              </div>
+              <div className="card">
+                <strong>No data</strong>
+                <div style={styles.metric}>{recommendationsResult.summary.no_data}</div>
+              </div>
+            </div>
+            <RecommendationTable recommendations={recommendationsResult.recommendations} />
+          </div>
+        )}
+
+        {scenarioRecs.length > 0 && (
+          <div>
+            <h3>Scenario recommendations ({scenario})</h3>
+            <RecommendationTable recommendations={scenarioRecs} />
+          </div>
+        )}
+      </section>
+
       {result && (
         <section className="card" style={{ marginTop: "24px" }}>
           <h2>Simulation result</h2>
@@ -220,5 +320,43 @@ const styles = {
     margin: "16px 0",
   },
 };
+
+const riskColor = (risk: string) =>
+  risk === "HIGH"
+    ? "#b91c1c"
+    : risk === "MEDIUM"
+    ? "#b45309"
+    : risk === "LOW"
+    ? "#166534"
+    : "#6b7280";
+
+function RecommendationTable({ recommendations }: { recommendations: Recommendation[] }) {
+  return (
+    <div style={{ overflowX: "auto" }}>
+      <table style={styles.table}>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Risk</th>
+            <th>Action</th>
+            <th>Recommendation</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {recommendations.map((rec) => (
+            <tr key={`${rec.product_id}-${rec.priority}`}>
+              <td>{rec.product}</td>
+              <td style={{ color: riskColor(rec.risk_level) }}>{rec.risk_level}</td>
+              <td>{rec.suggested_action}</td>
+              <td>{rec.recommendation}</td>
+              <td style={{ fontSize: "13px", color: "#4b5563" }}>{rec.reason}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export default DigitalTwin;

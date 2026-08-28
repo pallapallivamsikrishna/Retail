@@ -71,6 +71,15 @@ def delete_sale(
             detail="Sale not found"
         )
 
+    inventory = (
+        db.query(Inventory)
+        .filter(Inventory.product_id == sale.product_id)
+        .first()
+    )
+
+    if inventory:
+        inventory.quantity += sale.quantity
+
     db.delete(sale)
     db.commit()
 
@@ -110,6 +119,7 @@ def create_sale(
         .filter(
             Inventory.product_id == sale.product_id
         )
+        .with_for_update()
         .first()
     )
 
@@ -139,7 +149,11 @@ def create_sale(
 
     db.add(new_sale)
 
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
     db.refresh(new_sale)
 

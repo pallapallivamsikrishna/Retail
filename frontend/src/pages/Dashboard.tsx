@@ -25,10 +25,12 @@ function Dashboard() {
     "_blank"
   );
 };
-  const [topProducts, setTopProducts] =
+const [topProducts, setTopProducts] =
+  useState<any[]>([]);
+const [recommendations, setRecommendations] =
   useState<any[]>([]);
 
-  useEffect(() => {
+useEffect(() => {
     api.get("/dashboard/top-products")
   .then((res) => setTopProducts(res.data))
   .catch(console.error);
@@ -42,6 +44,12 @@ function Dashboard() {
 
     api.get("/dashboard/")
       .then((res) => setStats(res.data))
+      .catch(console.error);
+
+    api.get("/digital-twin/recommendations", {
+      params: { days: 7 },
+    })
+      .then((res) => setRecommendations(res.data.recommendations ?? []))
       .catch(console.error);
   }, []);
 
@@ -126,6 +134,13 @@ function Dashboard() {
           </h1>
         </div>
 
+        <div className="bg-white rounded-xl shadow-lg p-6">
+          <h3 className="text-gray-500 text-lg">High-Risk Alerts</h3>
+          <h1 className="text-4xl font-bold mt-2">
+            {recommendations.filter((r: any) => r.risk_level === "HIGH").length}
+          </h1>
+        </div>
+
       </div>
 
       <div style={{ marginTop: "40px" }}>
@@ -184,6 +199,19 @@ function Dashboard() {
 </div>
           </div>
         ))
+      )}
+
+      {recommendations.filter((r: any) => r.risk_level === "HIGH").length > 0 && (
+        <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded mt-2">
+          <strong>Recommendations</strong>
+          {recommendations
+            .filter((r: any) => r.risk_level === "HIGH")
+            .map((r: any) => (
+              <div key={r.product_id}>
+                {r.product} — {r.recommendation}
+              </div>
+            ))}
+        </div>
       )}
     </div>
   );

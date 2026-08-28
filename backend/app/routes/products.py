@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.database.database import get_db
 from app.models.product import Product
+from app.models.inventory import Inventory
 from app.schemas.product_schema import ProductCreate
 
 router = APIRouter(prefix="/products", tags=["Products"])
@@ -21,6 +22,10 @@ def delete_product(
 
     if not product:
         return {"message": "Product not found"}
+
+    db.query(Inventory).filter(
+        Inventory.product_id == product_id
+    ).delete()
 
     db.delete(product)
     db.commit()
@@ -65,6 +70,22 @@ def create_product(
     )
 
     db.add(new_product)
+    db.flush()
+
+    inventory_item = (
+        db.query(Inventory)
+        .filter(Inventory.product_id == new_product.id)
+        .first()
+    )
+
+    if not inventory_item:
+        db.add(
+            Inventory(
+                product_id=new_product.id,
+                quantity=0
+            )
+        )
+
     db.commit()
     db.refresh(new_product)
 
