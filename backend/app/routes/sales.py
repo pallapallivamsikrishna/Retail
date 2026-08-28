@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from fastapi.responses import StreamingResponse
 import csv
 import io
+from datetime import datetime
 from app.database.database import get_db
 
 from app.models.sale import Sale
@@ -74,22 +75,6 @@ def delete_sale(
     db.commit()
 
     return {"message": "Deleted"}
-@router.get("/report")
-def download_report(db: Session = Depends(get_db)):
-    sales = db.query(Sale).all()
-
-    data = []
-
-    for sale in sales:
-        data.append({
-            "id": sale.id,
-            "customer": sale.customer_id,
-            "product": sale.product_id,
-            "quantity": sale.quantity,
-            "amount": sale.total_amount
-        })
-
-    return data
 
 @router.post("/")
 def create_sale(
@@ -148,7 +133,8 @@ def create_sale(
         customer_id=sale.customer_id,
         product_id=sale.product_id,
         quantity=sale.quantity,
-        total_amount=total
+        total_amount=total,
+        sale_date=sale.sale_date or datetime.utcnow(),
     )
 
     db.add(new_sale)

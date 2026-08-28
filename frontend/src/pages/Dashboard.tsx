@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
-import RevenueChart from "../components/RevenueChart";
+import RevenueChart from "../components/Revenuechart";
 
 interface DashboardData {
   total_products: number;

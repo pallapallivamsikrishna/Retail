@@ -1,21 +1,13 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.database.database import SessionLocal
+from app.database.database import get_db
 from app.models.inventory import Inventory
 
 router = APIRouter(
     prefix="/inventory",
     tags=["Inventory"]
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 @router.get("/low-stock")
 def low_stock(db: Session = Depends(get_db)):

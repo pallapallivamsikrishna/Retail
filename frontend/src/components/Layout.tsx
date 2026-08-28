@@ -1,6 +1,24 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 function Layout({ children }: any) {
+  const navigate = useNavigate();
+  const loggedIn = localStorage.getItem("loggedIn") === "true";
+  const user = (() => {
+    try {
+      const raw = localStorage.getItem("user");
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const logout = () => {
+    localStorage.removeItem("loggedIn");
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/login");
+  };
+
   return (
     <div style={{ display: "flex", minHeight: "100vh" }}>
 
@@ -50,7 +68,53 @@ function Layout({ children }: any) {
           <Link to="/sales" style={link}>
             Sales
           </Link>
+
+          <Link to="/digital-twin" style={link}>
+            Digital Twin
+          </Link>
+
+          <Link to="/mongo-chatbot" style={link}>
+            MongoDB Chatbot
+          </Link>
         </nav>
+
+        <div
+          style={{
+            marginTop: "auto",
+            paddingTop: "20px",
+            borderTop: "1px solid #1e293b",
+          }}
+        >
+          {loggedIn ? (
+            <>
+              <p style={{ fontSize: "13px", marginBottom: "10px", color: "#94a3b8" }}>
+                Signed in as {user?.name || user?.email || "User"}
+              </p>
+              <button
+                onClick={logout}
+                style={{
+                  ...link,
+                  width: "100%",
+                  cursor: "pointer",
+                  border: "none",
+                  textAlign: "center",
+                  background: "#ef4444",
+                }}
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" style={{ ...link, display: "block", textAlign: "center", marginBottom: "10px" }}>
+                Login
+              </Link>
+              <Link to="/signup" style={{ ...link, display: "block", textAlign: "center" }}>
+                Signup
+              </Link>
+            </>
+          )}
+        </div>
       </div>
 
       <div

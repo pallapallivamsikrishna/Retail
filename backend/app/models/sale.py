@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, Float, ForeignKey
+from sqlalchemy import Column, Integer, Float, ForeignKey, DateTime
+from datetime import datetime
 
 from app.database.database import Base
 
@@ -21,3 +22,5 @@ class Sale(Base):
     quantity = Column(Integer)
 
     total_amount = Column(Float)
+
+    sale_date = Column(DateTime, default=datetime.utcnow, nullable=False)

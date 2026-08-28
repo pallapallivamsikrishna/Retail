@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
-from app.database.database import SessionLocal
+from app.database.database import get_db
 from app.models.product import Product
 from app.models.customer import Customer
 from app.models.sale import Sale
@@ -12,12 +12,6 @@ router = APIRouter(
     tags=["Dashboard"]
 )
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 @router.get("/top-products")
 def top_products(db: Session = Depends(get_db)):
 

@@ -1,36 +1,45 @@
 import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import api from "../services/api";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-  const login = () => {
-    if (
-      email === "admin@gmail.com" &&
-      password === "admin123"
-    ) {
+  const login = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      const res = await api.post("/auth/login", { email, password });
+      localStorage.setItem("token", res.data.access_token);
+      localStorage.setItem("user", JSON.stringify(res.data.user));
       localStorage.setItem("loggedIn", "true");
-
-      window.location.href = "/";
-    } else {
-      alert("Invalid Credentials");
+      navigate("/");
+    } catch (err: unknown) {
+      if (typeof err === "object" && err !== null && "response" in err) {
+        const response = (err as { response?: { data?: { detail?: string } } }).response;
+        setError(response?.data?.detail ?? "Login failed");
+      } else {
+        setError("Login failed");
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen flex justify-center items-center bg-gray-100">
-
       <div className="bg-white p-8 rounded-xl shadow-lg w-96">
-
-        <h1 className="text-3xl font-bold mb-6">
-          Login
-        </h1>
+        <h1 className="text-3xl font-bold mb-6">Login</h1>
 
         <input
           className="border p-2 w-full mb-3"
           placeholder="Email"
           value={email}
-          onChange={(e)=>setEmail(e.target.value)}
+          onChange={(e) => setEmail(e.target.value)}
         />
 
         <input
@@ -38,18 +47,26 @@ function Login() {
           className="border p-2 w-full mb-3"
           placeholder="Password"
           value={password}
-          onChange={(e)=>setPassword(e.target.value)}
+          onChange={(e) => setPassword(e.target.value)}
         />
+
+        {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
 
         <button
           onClick={login}
-          className="bg-blue-600 text-white w-full p-2 rounded"
+          disabled={loading}
+          className="bg-blue-600 text-white w-full p-2 rounded disabled:opacity-50"
         >
-          Login
+          {loading ? "Logging in..." : "Login"}
         </button>
 
+        <p className="text-center text-sm mt-4">
+          Don't have an account?{" "}
+          <Link to="/signup" className="text-blue-600">
+            Sign up
+          </Link>
+        </p>
       </div>
-
     </div>
   );
 }

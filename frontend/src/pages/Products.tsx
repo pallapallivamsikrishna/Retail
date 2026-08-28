@@ -11,7 +11,6 @@ interface Product {
 }
 
 function Products() {
-  const [editingId, setEditingId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
  const deleteProduct = async (id: number) => {
   try {
@@ -117,8 +116,6 @@ function Products() {
         <td>
   <button
     onClick={() => {
-      setEditingId(product.id);
-
       setForm({
         name: product.name,
         sku: product.sku,

@@ -7,16 +7,28 @@ interface Sale {
   product_id: number;
   quantity: number;
   total_amount: number;
+  sale_date: string;
+}
+
+interface Customer {
+  id: number;
+  name: string;
+}
+
+interface Product {
+  id: number;
+  name: string;
 }
 
 function Sales() {
   const [sales, setSales] = useState<Sale[]>([]);
-  const [customers, setCustomers] = useState([]);
-  const [products, setProducts] = useState([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [form, setForm] = useState({
     customer_id: "",
     product_id: "",
     quantity: "",
+    sale_date: new Date().toISOString().slice(0, 10),
   });
 
   const getCustomerName = (id: number) => {
@@ -52,12 +64,11 @@ api.get("/products/")
 
 
   const addSale = () => {
-    api.post("/sales/", null, {
-      params: {
-        customer_id: Number(form.customer_id),
-        product_id: Number(form.product_id),
-        quantity: Number(form.quantity),
-      },
+    api.post("/sales/", {
+      customer_id: Number(form.customer_id),
+      product_id: Number(form.product_id),
+      quantity: Number(form.quantity),
+      sale_date: new Date(`${form.sale_date}T00:00:00`).toISOString(),
     })
     .then(() => {
       loadSales();
@@ -66,6 +77,7 @@ api.get("/products/")
         customer_id: "",
         product_id: "",
         quantity: "",
+        sale_date: new Date().toISOString().slice(0, 10),
       });
     })
     .catch(console.error);
@@ -164,6 +176,17 @@ api.get("/products/")
             setForm({
               ...form,
               quantity: e.target.value,
+            })
+          }
+        />
+
+        <input
+          type="date"
+          value={form.sale_date}
+          onChange={(e) =>
+            setForm({
+              ...form,
+              sale_date: e.target.value,
             })
           }
         />
