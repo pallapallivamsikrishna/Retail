@@ -62,7 +62,12 @@ function Products() {
       description: "",
     });
 
-  } catch (error) {
+  } catch (error: any) {
+    const message =
+      error?.response?.data?.detail ??
+      "Could not add product. Check that the backend is running.";
+
+    alert(message);
     console.error(error);
   }
 };

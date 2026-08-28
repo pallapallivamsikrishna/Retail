@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database.database import get_db
@@ -52,7 +53,15 @@ def update_product(
     db_product.cost_price = product.cost_price
     db_product.description = product.description
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="A product with this SKU already exists."
+        )
+
     db.refresh(db_product)
 
     return db_product
@@ -69,24 +78,32 @@ def create_product(
         description=product.description
     )
 
-    db.add(new_product)
-    db.flush()
+    try:
+        db.add(new_product)
+        db.flush()
 
-    inventory_item = (
-        db.query(Inventory)
-        .filter(Inventory.product_id == new_product.id)
-        .first()
-    )
-
-    if not inventory_item:
-        db.add(
-            Inventory(
-                product_id=new_product.id,
-                quantity=0
-            )
+        inventory_item = (
+            db.query(Inventory)
+            .filter(Inventory.product_id == new_product.id)
+            .first()
         )
 
-    db.commit()
+        if not inventory_item:
+            db.add(
+                Inventory(
+                    product_id=new_product.id,
+                    quantity=0
+                )
+            )
+
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="A product with this SKU already exists."
+        )
+
     db.refresh(new_product)
 
     return new_product
